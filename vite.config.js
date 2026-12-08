@@ -56,6 +56,16 @@ export default ({ mode }) => {
 			coverage: {
 				enabled: false,
 				reporter: 'json',
+				// without `include` Vitest only reports files imported by tests,
+				// so untested files would be invisible instead of 0%
+				include: [
+					'src/**/*.{js,ts,vue}',
+				],
+				exclude: [
+					'**/*.d.ts',
+					'**/*.{test,spec,config}.*',
+					'**/{__tests__,tests,test,e2e,gen,gen-wire,locale}/**',
+				],
 			},
 			environment: 'happy-dom',
 			setupFiles: [
