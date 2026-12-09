@@ -2,6 +2,7 @@ import { createTestingPinia } from '@pinia/testing';
 import { setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountWithWebitelUi } from '../../../../../tests/utils/mount-with-webitel-ui';
+import { WtPasswordStub } from '../../../../../tests/utils/wt-password-stub';
 import AuthAPI from '../../../../api/auth/auth';
 import { ExpiredPasswordReason } from '../../../../enums/ExpiredPasswordReason.enum';
 import { useAuthStore } from '../../../../stores/auth';
@@ -12,6 +13,7 @@ import LoginChangePassword from '../login-change-password.vue';
 vi.mock('../../../../api/auth/auth', () => ({
 	default: {
 		getPasswordSettings: vi.fn(),
+		generatePassword: vi.fn(),
 	},
 }));
 
@@ -118,5 +120,76 @@ describe('LoginChangePassword', () => {
 
 		expect(get2faSessionIdSpy).toHaveBeenCalled();
 		expect(wrapper.emitted('submit')).toBeUndefined();
+	});
+
+	// [Claude] [https://webitel.atlassian.net/browse/WTEL-10807]
+	describe('password generation', () => {
+		const mountWithPasswordStub = () =>
+			mountWithWebitelUi(LoginChangePassword, {
+				global: {
+					stubs: {
+						WtPassword: WtPasswordStub,
+					},
+				},
+			});
+
+		const findPasswordFields = (wrapper) =>
+			wrapper.findAllComponents(WtPasswordStub);
+
+		it('enables copy and generate only on the new password field', async () => {
+			const wrapper = mountWithPasswordStub();
+			await wrapper.vm.$nextTick();
+
+			const [newPasswordField, confirmField] = findPasswordFields(wrapper);
+			expect(newPasswordField.props('actions')).toEqual([
+				'copy',
+				'generate',
+				'toggle',
+			]);
+			expect(confirmField.props('actions')).toEqual([]);
+		});
+
+		// [Claude] wt-password itself sets the generator result to v-model
+		it('passes a generator that returns the password by the domain policies via api', async () => {
+			// [Claude] [https://webitel.atlassian.net/browse/WTEL-11068]
+			const expiredPasswordStore = useExpiredPasswordStore();
+			expiredPasswordStore.passwordChangeToken = 'change-token';
+			vi.mocked(AuthAPI.generatePassword).mockResolvedValue({
+				password: 'Generated1!',
+			});
+
+			const wrapper = mountWithPasswordStub();
+			await wrapper.vm.$nextTick();
+
+			const generator = findPasswordFields(wrapper)[0].props('generator');
+			await expect(generator()).resolves.toBe('Generated1!');
+
+			expect(AuthAPI.generatePassword).toHaveBeenCalledWith({
+				password_change_token: 'change-token',
+			});
+		});
+
+		// [Claude] wt-password keeps the value when the generator rejects
+		it('rejects the generator when the api fails', async () => {
+			vi.mocked(AuthAPI.generatePassword).mockRejectedValue(new Error('fail'));
+
+			const wrapper = mountWithPasswordStub();
+			await wrapper.vm.$nextTick();
+
+			const generator = findPasswordFields(wrapper)[0].props('generator');
+			await expect(generator()).rejects.toThrow('fail');
+		});
+
+		it('keeps the current value when the api returns no password', async () => {
+			const authStore = useAuthStore();
+			vi.mocked(AuthAPI.generatePassword).mockResolvedValue({});
+
+			const wrapper = mountWithPasswordStub();
+			await wrapper.vm.$nextTick();
+			authStore.newPassword = 'typed';
+
+			const generator = findPasswordFields(wrapper)[0].props('generator');
+			await expect(generator()).resolves.toBe('typed');
+		});
 	});
 });
