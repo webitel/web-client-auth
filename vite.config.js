@@ -1,3 +1,4 @@
+// temporary: verifies the coverage report from reusable-workflows@v2 (do not merge)
 import vue from '@vitejs/plugin-vue';
 import { defineConfig, loadEnv } from 'vite';
 import { resolve } from 'path';
