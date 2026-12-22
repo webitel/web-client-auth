@@ -1,3 +1,8 @@
+const isPageUrl = ({ protocol, pathname }: URL): boolean =>
+	(protocol === 'http:' || protocol === 'https:') &&
+	!/%2f|%5c/i.test(pathname) &&
+	!/^\/+api/i.test(decodeURIComponent(pathname));
+
 /**
  * [https://webitel.atlassian.net/browse/WTEL-10705]
  * `redirectTo` must never point outside the current origin: any link like
@@ -22,7 +27,7 @@ export const resolveRedirectUrl = (
 
 	try {
 		const url = new URL(decodeURIComponent(redirectTo), origin);
-		return url.origin === origin ? url.href : fallback;
+		return url.origin === origin && isPageUrl(url) ? url.href : fallback;
 	} catch {
 		return fallback;
 	}

@@ -4,7 +4,7 @@ import { resolve } from 'path';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 
 export default ({ mode }) => {
-	const env = loadEnv(mode, process.cwd(), '');
+	const env = loadEnv(mode, process.cwd(), 'VITE_');
 	const isStagingEnv = env.VITE_STAGING_ENV === 'true';
 
 	return defineConfig({
@@ -12,11 +12,6 @@ export default ({ mode }) => {
 		build: {
 			sourcemap: isStagingEnv,
 			minify: !isStagingEnv, // Disable minification for readable debugging
-		},
-		define: {
-			'process.env': JSON.parse(
-				JSON.stringify(env).replaceAll('VITE_', 'VUE_APP_'),
-			),
 		},
 		server: {
 			// host: true,  // uncomment me to enable localhost access by IP (including from other devices in the network)

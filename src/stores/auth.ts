@@ -3,12 +3,13 @@ import { ref } from 'vue';
 
 import AuthAPI from '../api/auth/auth';
 import router from '../router/router';
+import { readStoredAuth } from '../utils/readStoredAuth';
 import { resolveRedirectUrl } from '../utils/resolveRedirectUrl';
 import { useExpiredPasswordStore } from './expiredPassword';
 import { useLoginAttemptsStore } from './loginAttempts';
 import { useTfaStore } from './tfa';
 
-const cached = JSON.parse(localStorage.getItem('auth') ?? '{}');
+const cached = readStoredAuth();
 
 export const useAuthStore = defineStore('auth', () => {
 	const username = ref(cached.username ?? '');

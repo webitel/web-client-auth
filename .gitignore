@@ -9,8 +9,11 @@ docs/dist
 docs/package-lock.json
 
 # local env files
+.env
 .env.local
 .env.*.local
+*.pem
+*.key
 
 # Log files
 npm-debug.log*

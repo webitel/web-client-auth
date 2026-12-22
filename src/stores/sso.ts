@@ -1,4 +1,3 @@
-import querystring from 'node:querystring';
 import { LoginOptions } from '@webitel/ui-sdk/enums';
 import { defineStore, storeToRefs } from 'pinia';
 import { ref } from 'vue';
@@ -47,10 +46,12 @@ export const useSsoStore = defineStore('sso', () => {
 				}),
 			);
 		}
-		const query = querystring.stringify({
-			redirect_uri: window.location.href,
-		});
-		window.location.href = `${import.meta.env.VITE_API_URL}/login${url}?${query}`;
+		const providerUrl = new URL(
+			`${import.meta.env.VITE_API_URL}/login${url}`,
+			window.location.href,
+		);
+		providerUrl.searchParams.set('redirect_uri', window.location.href);
+		window.location.href = providerUrl.toString();
 	}
 
 	return {

@@ -5,8 +5,10 @@ import {
 	snakeToCamel,
 } from '@webitel/api-services/api/transformers';
 import { ApiLoginResponse } from '@webitel/api-services/gen/models';
+import domainValidator from '@webitel/ui-sdk/validators/domainValidator';
 import type { AxiosResponse } from 'axios';
 import { StatusCodes } from 'http-status-codes';
+import { readStoredAuth } from '../../utils/readStoredAuth';
 import instance from '../instance';
 
 export const login = async (credentials) => {
@@ -139,13 +141,15 @@ export const register = async (credentials) => {
 const checkSessionByToken = async () => {
 	const url = '/userinfo';
 
+	const token = localStorage.getItem('access-token');
+
 	try {
 		await instance.get(url, {
 			silent: true,
 		});
 		return postToken();
 	} catch (err) {
-		clearToken();
+		if (localStorage.getItem('access-token') === token) clearToken();
 		throw applyTransform(err, [
 			notify,
 		]);
@@ -155,12 +159,14 @@ const checkSessionByToken = async () => {
 const checkSessionByCookies = async () => {
 	/* OAUTH CHECK, IF THIS USER IS AUTHENTICATED AND HAS COOKIES */
 	const accessToken = localStorage.getItem('access-token');
-	const { domain } = JSON.parse(localStorage.getItem('auth') ?? '{}');
-	if (!accessToken && domain) {
-		const url = `/login?domain=${domain}`;
+	const { domain } = readStoredAuth();
+	if (!accessToken && domain && domainValidator(domain)) {
 		try {
-			const response = await instance.get(url, {
-				withCredentials: true,
+			const response = await instance.get('/login', {
+				params: {
+					domain,
+				},
+				withCredentials: import.meta.env.DEV,
 				silent: true,
 			});
 			const data = applyTransform(response.data, [
@@ -168,7 +174,6 @@ const checkSessionByCookies = async () => {
 			]);
 			if (data?.accessToken) {
 				localStorage.setItem('access-token', data.accessToken);
-				instance.defaults.headers['X-Webitel-Access'] = postToken() || '';
 			}
 		} catch (err) {}
 	}
@@ -202,7 +207,6 @@ const checkCurrentSession = async () => {
 
 const clearToken = () => {
 	localStorage.removeItem('access-token');
-	instance.defaults.headers['X-Webitel-Access'] = '';
 };
 
 const postToken = () => {
@@ -211,11 +215,13 @@ const postToken = () => {
 };
 
 const checkDomainExistence = async (domain) => {
-	const baseUrl = '/login';
-	const url = `${baseUrl}?domain=${domain}`;
 	try {
-		const response = await instance.get(url, {
-			withCredentials: true,
+		if (!domainValidator(domain)) throw new Error('Invalid domain');
+		const response = await instance.get('/login', {
+			params: {
+				domain,
+			},
+			withCredentials: import.meta.env.DEV,
 		});
 		const data = applyTransform(response.data, [
 			snakeToCamel(),
