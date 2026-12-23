@@ -108,6 +108,15 @@ describe('useSsoStore', () => {
 			vi.unstubAllEnvs();
 		});
 
+		it('forgets the logout so that the return from the provider restores the session', () => {
+			localStorage.setItem('wt-logout-at', '1');
+			const store = useSsoStore();
+
+			store.executeProvider('/oauth/google');
+
+			expect(localStorage.getItem('wt-logout-at')).toBeNull();
+		});
+
 		it('saves the domain to localStorage before redirecting to the provider', () => {
 			localStorage.removeItem('auth');
 			const store = useSsoStore();

@@ -207,6 +207,15 @@ describe('useAuthStore', () => {
 			expect(location.href).toBe(`${origin}/app/workspace/?x=1`);
 		});
 
+		it('forgets the logout once signed in again', async () => {
+			localStorage.setItem('wt-logout-at', '1');
+			const store = useAuthStore();
+
+			await store.onAuthSuccess('token');
+
+			expect(localStorage.getItem('wt-logout-at')).toBeNull();
+		});
+
 		it('redirects to the start page without the token', async () => {
 			const store = useAuthStore();
 

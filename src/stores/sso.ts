@@ -1,4 +1,5 @@
 import { LoginOptions } from '@webitel/ui-sdk/enums';
+import { LOGOUT_MARKER_KEY } from '@webitel/ui-sdk/scripts';
 import { defineStore, storeToRefs } from 'pinia';
 import { ref } from 'vue';
 
@@ -51,6 +52,7 @@ export const useSsoStore = defineStore('sso', () => {
 			window.location.href,
 		);
 		providerUrl.searchParams.set('redirect_uri', window.location.href);
+		localStorage.removeItem(LOGOUT_MARKER_KEY);
 		window.location.href = providerUrl.toString();
 	}
 
