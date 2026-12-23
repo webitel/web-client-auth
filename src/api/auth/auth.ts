@@ -5,6 +5,7 @@ import {
 	snakeToCamel,
 } from '@webitel/api-services/api/transformers';
 import { ApiLoginResponse } from '@webitel/api-services/gen/models';
+import { LOGOUT_MARKER_KEY } from '@webitel/ui-sdk/scripts';
 import domainValidator from '@webitel/ui-sdk/validators/domainValidator';
 import type { AxiosResponse } from 'axios';
 import { StatusCodes } from 'http-status-codes';
@@ -180,6 +181,8 @@ const checkSessionByCookies = async () => {
 };
 
 const checkCurrentSession = async () => {
+	if (localStorage.getItem(LOGOUT_MARKER_KEY)) return;
+
 	try {
 		const token = localStorage.getItem('access-token');
 		if (!token || token === 'undefined') {

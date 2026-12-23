@@ -1,3 +1,4 @@
+import { LOGOUT_MARKER_KEY } from '@webitel/ui-sdk/scripts';
 import { defineStore, storeToRefs } from 'pinia';
 import { ref } from 'vue';
 
@@ -71,6 +72,7 @@ export const useAuthStore = defineStore('auth', () => {
 
 	async function onAuthSuccess(accessToken: string) {
 		let url = '';
+		if (accessToken) localStorage.removeItem(LOGOUT_MARKER_KEY);
 		try {
 			if (domain.value) {
 				localStorage.setItem(

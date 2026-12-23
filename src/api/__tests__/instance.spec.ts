@@ -2,18 +2,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import instance from '../instance';
 
-vi.mock('@webitel/api-services/api/defaults', () => ({
-	getDefaultInstance: () => ({
-		defaults: {
-			headers: {},
-		},
+const { getDefaultInstance } = vi.hoisted(() => ({
+	getDefaultInstance: vi.fn(() => ({
+		defaults: {},
 		interceptors: {
 			response: {
 				use: vi.fn(),
-				eject: vi.fn(),
 			},
 		},
-	}),
+	})),
+}));
+
+vi.mock('@webitel/api-services/api/defaults', () => ({
+	getDefaultInstance,
 }));
 
 const rejected = vi
@@ -35,6 +36,12 @@ const unauthorized = (token: string) => ({
 describe('api instance 401 handling', () => {
 	beforeEach(() => {
 		localStorage.setItem('access-token', 'current');
+	});
+
+	it('turns off the package redirect on 401', () => {
+		expect(getDefaultInstance).toHaveBeenCalledWith({
+			redirectOnUnauthorized: false,
+		});
 	});
 
 	it('removes the token the request was sent with', async () => {

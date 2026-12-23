@@ -101,6 +101,24 @@ describe('AuthAPI', () => {
 		expect(instance.get).not.toHaveBeenCalled();
 	});
 
+	it('does not restore a session after logout', async () => {
+		localStorage.setItem('auth', '{"domain":"example.com"}');
+		localStorage.setItem('wt-logout-at', '1');
+
+		await expect(AuthAPI.checkCurrentSession()).resolves.toBeUndefined();
+
+		expect(instance.get).not.toHaveBeenCalled();
+	});
+
+	it('does not check a stored token after logout', async () => {
+		localStorage.setItem('access-token', 'old');
+		localStorage.setItem('wt-logout-at', '1');
+
+		await expect(AuthAPI.checkCurrentSession()).resolves.toBeUndefined();
+
+		expect(instance.get).not.toHaveBeenCalled();
+	});
+
 	it('removes the token rejected by the session check', async () => {
 		localStorage.setItem('access-token', 'old');
 		vi.mocked(instance.get).mockImplementation(unauthorized);

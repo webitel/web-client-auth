@@ -1,16 +1,9 @@
 import { getDefaultInstance } from '@webitel/api-services/api/defaults';
 import { errorHandlersInterceptor } from './interceptors/errorHandlers.interceptor';
 
-export const instance = getDefaultInstance();
-
-/*
- * getDefaultInstance() registers handleUnauthorizedInterceptor as response
- * interceptor #0, which on any 401 redirects to VITE_AUTH_URL with the current
- * href as redirectTo. In the auth app itself that means redirecting to itself
- * on its own session-check 401s, nesting redirectTo deeper on every reload.
- * Eject it — this app already handles 401s locally below.
- */
-instance.interceptors.response.eject(0);
+export const instance = getDefaultInstance({
+	redirectOnUnauthorized: false,
+});
 
 // 300 Multiple Choices is a valid response for service providers check at GET /login?domain
 instance.defaults.validateStatus = (status) => status <= 300;
