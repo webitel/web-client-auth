@@ -150,9 +150,39 @@ describe('useAuthStore', () => {
 			expect(location.href).toBe('/');
 		});
 
+		it.each([
+			[
+				'/crm/contacts',
+				`${origin}/crm/contacts`,
+			],
+			[
+				'//dast-check.invalid/path',
+				'/',
+			],
+			[
+				'javascript:alert(document.domain)',
+				'/',
+			],
+			[
+				'/api/storage/file/1/download',
+				'/',
+			],
+		])('password login with redirectTo %s goes to %s', async (redirectTo, expected) => {
+			vi.mocked(AuthAPI.login).mockResolvedValue('token');
+			router.currentRoute.value.query = {
+				redirectTo,
+			};
+			const store = useAuthStore();
+
+			await store.submitLogin();
+
+			expect(location.href).toBe(expected);
+		});
+
 		// an already logged-in user is redirected on page load, without the login form
 		it.each([
 			'https://dast-check.invalid/',
+			'//dast-check.invalid/',
 			'javascript:alert(document.domain)',
 		])('checkCurrentSession with a valid session does not send the token to %s', async (redirectTo) => {
 			vi.mocked(AuthAPI.checkCurrentSession).mockResolvedValue('token');

@@ -90,6 +90,24 @@ describe('useSsoStore', () => {
 			);
 		});
 
+		it('builds the url from a relative api url and replaces redirect_uri sent by the provider', () => {
+			vi.stubEnv('VITE_API_URL', '/api');
+			const store = useSsoStore();
+
+			store.executeProvider(
+				'/oauth/google?prompt=login&redirect_uri=https%3A%2F%2Fother.invalid',
+			);
+
+			const url = new URL(window.location.href);
+			expect(url.origin).toBe('https://app.webitel.com');
+			expect(url.pathname).toBe('/api/login/oauth/google');
+			expect(url.searchParams.get('prompt')).toBe('login');
+			expect(url.searchParams.getAll('redirect_uri')).toEqual([
+				'https://app.webitel.com/',
+			]);
+			vi.unstubAllEnvs();
+		});
+
 		it('saves the domain to localStorage before redirecting to the provider', () => {
 			localStorage.removeItem('auth');
 			const store = useSsoStore();

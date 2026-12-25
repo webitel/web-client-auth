@@ -12,9 +12,6 @@ export const instance = getDefaultInstance();
  */
 instance.interceptors.response.eject(0);
 
-instance.defaults.headers['X-Webitel-Access'] =
-	localStorage.getItem('access-token') || '';
-
 // 300 Multiple Choices is a valid response for service providers check at GET /login?domain
 instance.defaults.validateStatus = (status) => status <= 300;
 
@@ -25,7 +22,10 @@ instance.interceptors.response.use(undefined, (error) => {
 	// catches 401 error across all api's
 	if (error.response?.status === 401) {
 		console.warn('intercepted 401');
-		localStorage.removeItem('access-token');
+		const sentToken = error.config?.headers?.['X-Webitel-Access'];
+		if (sentToken === localStorage.getItem('access-token')) {
+			localStorage.removeItem('access-token');
+		}
 	}
 
 	// Requests marked `silent` (background session checks that 401 on every

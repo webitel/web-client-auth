@@ -41,7 +41,7 @@
 <script setup lang="ts">
 import { LoginOptions } from '@webitel/ui-sdk/enums';
 import { storeToRefs } from 'pinia';
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { AuthMode } from '../../enums/AuthMode.enum';
 import { useAuthStore } from '../../stores/auth';
@@ -121,6 +121,13 @@ const changeLogin = () => {
 	sessionId.value = '';
 	totp.value = '';
 };
+
+watch(username, () => {
+	if (!sessionId.value) return;
+	sessionId.value = '';
+	totp.value = '';
+	activeStep.value = 2;
+});
 
 const goNextStep = async () => {
 	resetBlockForOtherLogin(username.value);

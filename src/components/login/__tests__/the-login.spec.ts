@@ -1,5 +1,5 @@
 import { createTestingPinia } from '@pinia/testing';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -69,6 +69,21 @@ describe('TheLogin', () => {
 				stubActions: false,
 			}),
 		);
+	});
+
+	it('drops the 2fa session when the login changes', async () => {
+		const authStore = useAuthStore();
+		const tfaStore = useTfaStore();
+		authStore.username = 'first@example.com';
+		mountComponent();
+		tfaStore.sessionId = 'session';
+		tfaStore.totp = '123456';
+
+		authStore.username = 'second@example.com';
+		await flushPromises();
+
+		expect(tfaStore.sessionId).toBe('');
+		expect(tfaStore.totp).toBe('');
 	});
 
 	it('shows the login form when the password is not expired', () => {

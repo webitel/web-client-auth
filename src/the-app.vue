@@ -40,9 +40,17 @@ const handleErrorsInQuery = ({ errorDescription }) => {
 	});
 };
 
+const parseSearch = (search) => {
+	try {
+		return querystring.parse(search);
+	} catch {
+		return {};
+	}
+};
+
 const handlePathQuery = () => {
 	const query = objSnakeToCamel(
-		querystring.parse(window.parent.location.search.slice(1)),
+		parseSearch(window.parent.location.search.slice(1)),
 	); // query, without "?" sign
 
 	if (query.error || query.errorDescription) handleErrorsInQuery(query);
